@@ -27,3 +27,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "${GITHUB_REF_NAME}" *.vsix --clobber || gh release create "${GITHUB_REF_NAME}" *.vsix --title "${GITHUB_REF_NAME}" --notes "Automated VSIX build for VS Code / Cursor / Windsurf."
+      - name: Publish to Open VSX
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then
+            echo "OVSX_PAT secret is not configured; skipping Open VSX publish."
+            exit 0
+          fi
+          # Creating the namespace is a no-op error once it exists.
+          npx --yes ovsx create-namespace bf16-ai --pat "$OVSX_PAT" || true
+          npx --yes ovsx publish *.vsix --pat "$OVSX_PAT" --skip-duplicate
